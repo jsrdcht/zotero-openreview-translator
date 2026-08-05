@@ -6,9 +6,18 @@ An unofficial [Zotero Web Translator](https://www.zotero.org/support/dev/transla
 
 When Zotero Connector visits OpenReview, it currently tends to rely on generic embedded metadata or PDF recognition. Depending on the page and publication status, the resulting item may have an incorrect type or be missing journal, conference, year, ISSN, or other fields. This translator prefers the BibTeX record provided by OpenReview and passes it to Zotero's built-in BibTeX importer. It then adds the OpenReview URL and PDF attachment.
 
+## Latest update: direct PDF import
+
+As of 2026-08-06, the translator can import complete metadata while the browser is displaying an OpenReview PDF page such as `https://openreview.net/pdf?id=...`.
+
+- The Connector now recognizes both `forum?id=...` and `pdf?id=...` URLs as OpenReview items.
+- On a PDF page, the translator uses the paper ID to retrieve the matching forum document and imports OpenReview's BibTeX record.
+- The saved item keeps the correct journal, conference, or preprint type and includes the canonical forum URL and PDF attachment.
+- A regression test covers direct PDF import. If OpenReview browser verification blocks the metadata request, open the matching forum page once and retry.
+
 ## Features
 
-- Recognizes OpenReview paper pages at `https://openreview.net/forum?id=...`
+- Recognizes OpenReview paper pages at `https://openreview.net/forum?id=...` and direct PDF pages at `https://openreview.net/pdf?id=...`
 - Prefers OpenReview's BibTeX record and uses Zotero's official BibTeX importer instead of maintaining a separate BibTeX parser
 - Preserves journal and conference item types, accented author names, ISSNs, DOIs, and BibTeX notes
 - Falls back to OpenReview's `citation_*` metadata when BibTeX is unavailable
@@ -23,13 +32,18 @@ When Zotero Connector visits OpenReview, it currently tends to rely on generic e
 4. Restart Zotero.
 5. Open the Zotero Connector preferences in your browser.
 6. Choose **Advanced → Reset Translators**.
-7. Reload the OpenReview forum page.
+7. Reload the OpenReview forum or PDF page.
 
 Hover over the Zotero Connector button. It should say:
 
 ```text
 Save to Zotero (OpenReview)
 ```
+
+For a quick check, try the same paper in both forms:
+
+- Forum page: `https://openreview.net/forum?id=P6r9OxZ1vm`
+- Direct PDF: `https://openreview.net/pdf?id=P6r9OxZ1vm`
 
 ### Installation for development
 
@@ -38,7 +52,7 @@ Save to Zotero (OpenReview)
 3. Select the directory containing `OpenReview.js` as the translator development directory.
 4. Open **OpenReview** and click **Save to Zotero**.
 5. In Zotero Connector, choose **Advanced → Reset Translators**.
-6. Reload the OpenReview forum page.
+6. Reload the OpenReview forum or PDF page.
 
 See Zotero's [translator documentation](https://www.zotero.org/support/dev/translators) and [Translator Editor documentation](https://www.zotero.org/support/dev/translators/scaffold) for details.
 
@@ -46,13 +60,14 @@ See Zotero's [translator documentation](https://www.zotero.org/support/dev/trans
 
 The translator processes a page in the following order:
 
-1. Determine whether the current page is a supported OpenReview forum page.
-2. Read the encoded BibTeX record from the page.
-3. Pass the BibTeX record to Zotero's built-in BibTeX importer.
-4. Normalize the OpenReview URL and add the PDF attachment.
-5. If BibTeX is unavailable, create the item from OpenReview's `citation_*` metadata.
+1. Determine whether the current page is a supported OpenReview forum or PDF page.
+2. For a direct PDF page, retrieve the corresponding `forum?id=...` document using the same paper ID.
+3. Read the encoded BibTeX record from the forum document.
+4. Pass the BibTeX record to Zotero's built-in BibTeX importer.
+5. Normalize the OpenReview URL and add the PDF attachment.
+6. If BibTeX is unavailable, create the item from OpenReview's `citation_*` metadata.
 
-The translator only reads data that the current OpenReview page has already exposed to the browser. It does not send Zotero library contents, account information, or browsing history to third-party services.
+The translator only reads metadata from OpenReview. When invoked on a PDF page, it requests the matching OpenReview forum page in the current browser session. It does not send Zotero library contents, account information, or browsing history to third-party services.
 
 ## Troubleshooting
 
@@ -65,12 +80,13 @@ The translator only reads data that the current OpenReview page has already expo
 
 ### Connector saves only a PDF or webpage
 
-Open the `forum?id=...` page instead of the `pdf?id=...` page, then click the Connector button again.
+- Confirm that the Connector button says `Save to Zotero (OpenReview)`.
+- If OpenReview requests browser verification, open the matching `forum?id=...` page once, complete the verification, and retry from the PDF page.
+- Restart Zotero and run **Advanced → Reset Translators** in Zotero Connector after updating the translator.
 
 ## Known limitations
 
-- Only individual `openreview.net/forum?id=...` pages are currently supported. Venue listings and batch imports from search results are not supported.
-- Direct `openreview.net/pdf?id=...` pages are not detected.
+- Only individual `openreview.net/forum?id=...` and `openreview.net/pdf?id=...` pages are currently supported. Venue listings and batch imports from search results are not supported.
 - Private or anonymous records are limited to metadata visible in the current browser session.
 - Changes to OpenReview's page structure or the way it exposes BibTeX may require translator updates.
 
