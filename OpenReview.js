@@ -2,14 +2,14 @@
 	"translatorID": "b1988f2e-e080-42be-8464-38a327100952",
 	"label": "OpenReview",
 	"creator": "Codex and Chentuo",
-	"target": "^https?://openreview\\.net/forum\\?",
+	"target": "^https?://openreview\\.net/(?:forum|pdf)\\?",
 	"minVersion": "5.0",
 	"maxVersion": "",
 	"priority": 100,
 	"inRepository": false,
 	"translatorType": 4,
 	"browserSupport": "gcsibv",
-	"lastUpdated": "2026-07-16 00:00:00"
+	"lastUpdated": "2026-08-05 19:00:00"
 }
 
 /*
@@ -23,12 +23,27 @@ const preprintType = ZU.fieldIsValidForType('repository', 'preprint')
 	: 'manuscript';
 
 function detectWeb(doc, url) {
-	if (!getForumID(url) || !meta(doc, 'citation_title')) return false;
+	if (!getForumID(url)) return false;
+
+	// A browser PDF document does not expose the forum page's metadata. The
+	// BibTeX import performed in doWeb will determine the final item type.
+	if (isPDFURL(url)) return preprintType;
+	if (!hasMetadata(doc)) return false;
 
 	return detectItemType(doc);
 }
 
 async function doWeb(doc, url) {
+	if (isPDFURL(url)) {
+		url = getCanonicalURL(url);
+		doc = await requestDocument(url);
+		if (!hasMetadata(doc)) {
+			throw new Error(
+				'OpenReview: forum metadata unavailable. Open the forum page '
+				+ 'once to complete browser verification, then retry from the PDF.'
+			);
+		}
+	}
 	await scrape(doc, url);
 }
 
@@ -53,6 +68,10 @@ function getBibTeX(doc) {
 		Zotero.debug(`OpenReview: could not URL-decode BibTeX: ${e}`);
 		return encoded;
 	}
+}
+
+function hasMetadata(doc) {
+	return !!(getBibTeX(doc) || meta(doc, 'citation_title'));
 }
 
 function detectItemType(doc) {
@@ -144,6 +163,10 @@ function getForumID(url) {
 	return match ? decodeURIComponent(match[1]) : null;
 }
 
+function isPDFURL(url) {
+	return /^https?:\/\/openreview\.net\/pdf\?/.test(url);
+}
+
 function getCanonicalURL(url) {
 	return `https://openreview.net/forum?id=${getForumID(url)}`;
 }
@@ -164,6 +187,53 @@ var testCases = [
 		"type": "web",
 		"url": "https://openreview.net/forum?id=P6r9OxZ1vm",
 		"defer": true,
+		"items": [
+			{
+				"itemType": "journalArticle",
+				"title": "Bigger Isn’t Always Memorizing: Early Stopping Overparameterized Diffusion Models",
+				"creators": [
+					{
+						"firstName": "Alessandro",
+						"lastName": "Favero",
+						"creatorType": "author"
+					},
+					{
+						"firstName": "Antonio",
+						"lastName": "Sclocchi",
+						"creatorType": "author"
+					},
+					{
+						"firstName": "Matthieu",
+						"lastName": "Wyart",
+						"creatorType": "author"
+					}
+				],
+				"date": "2026",
+				"ISSN": "2835-8856",
+				"libraryCatalog": "OpenReview",
+				"publicationTitle": "Transactions on Machine Learning Research",
+				"url": "https://openreview.net/forum?id=P6r9OxZ1vm",
+				"attachments": [
+					{
+						"title": "Full Text PDF",
+						"mimeType": "application/pdf"
+					}
+				],
+				"tags": [],
+				"notes": [
+					{
+						"note": "<p>J2C Certification</p>"
+					}
+				],
+				"seeAlso": []
+			}
+		]
+	},
+	{
+		"type": "web",
+		"url": "https://openreview.net/pdf?id=P6r9OxZ1vm",
+		"defer": true,
+		"detectedItemType": "preprint",
 		"items": [
 			{
 				"itemType": "journalArticle",
@@ -263,5 +333,5 @@ var testCases = [
 			}
 		]
 	}
-];
+]
 /** END TEST CASES **/
