@@ -1,115 +1,120 @@
-# Zotero OpenReview Translator
+# Zotero OpenReview and CVF Translators
 
 [English](README.md) | [简体中文](README.zh-CN.md)
 
-An unofficial [Zotero Web Translator](https://www.zotero.org/support/dev/translators) for retrieving paper metadata from `openreview`.
+Unofficial [Zotero Web Translators](https://www.zotero.org/support/dev/translators) for retrieving paper metadata from OpenReview and the Computer Vision Foundation Open Access repository.
 
-When Zotero Connector visits OpenReview, it currently tends to rely on generic embedded metadata or PDF recognition. Depending on the page and publication status, the resulting item may have an incorrect type or be missing journal, conference, year, ISSN, or other fields. This translator prefers the BibTeX record provided by OpenReview and passes it to Zotero's built-in BibTeX importer. It then adds the OpenReview URL and PDF attachment.
+The repository contains two independent translators:
 
-## Latest update: direct PDF import
+- `OpenReview.js` for `openreview.net`
+- `CVF Open Access.js` for `openaccess.thecvf.com`
 
-As of 2026-08-06, the translator can import complete metadata while the browser is displaying an OpenReview PDF page such as `https://openreview.net/pdf?id=...`.
+## Latest update: CVF Open Access support
 
-- The Connector now recognizes both `forum?id=...` and `pdf?id=...` URLs as OpenReview items.
-- On a PDF page, the translator uses the paper ID to retrieve the matching forum document and imports OpenReview's BibTeX record.
-- The saved item keeps the correct journal, conference, or preprint type and includes the canonical forum URL and PDF attachment.
-- A regression test covers direct PDF import. If OpenReview browser verification blocks the metadata request, open the matching forum page once and retry.
+As of 2026-08-11, the project supports individual CVF paper homepages and direct PDF pages.
 
 ## Features
 
-- Recognizes OpenReview paper pages at `https://openreview.net/forum?id=...` and direct PDF pages at `https://openreview.net/pdf?id=...`
-- Prefers OpenReview's BibTeX record and uses Zotero's official BibTeX importer instead of maintaining a separate BibTeX parser
+### OpenReview
+
+- Recognizes `https://openreview.net/forum?id=...` paper pages and `https://openreview.net/pdf?id=...` direct PDF pages
+- Prefers OpenReview's BibTeX record and uses Zotero's official BibTeX importer
 - Preserves journal and conference item types, accented author names, ISSNs, DOIs, and BibTeX notes
 - Falls back to OpenReview's `citation_*` metadata when BibTeX is unavailable
+
+### CVF Open Access
+
+- Recognizes individual CVF HTML paper pages and direct paper PDFs
+- Imports conference papers from the BibTeX embedded in `.bibref`
+- Preserves complete proceedings names, months, page ranges, and LaTeX-encoded author names
+- Adds the abstract from the paper page and attaches the official PDF
+- Falls back to Highwire `citation_*` metadata when BibTeX is unavailable
+- Normalizes saved item URLs to the canonical HTTPS paper homepage
 
 ## Installation
 
 ### Manual installation
 
-1. Download `OpenReview.js`.
+1. Download `OpenReview.js`, `CVF Open Access.js`, or both.
 2. In Zotero, open **Settings → Advanced → Files and Folders → Show Data Directory**.
-3. Copy `OpenReview.js` into the `translators` directory inside the Zotero data directory.
+3. Copy the selected `.js` files into the `translators` directory inside the Zotero data directory.
 4. Restart Zotero.
 5. Open the Zotero Connector preferences in your browser.
 6. Choose **Advanced → Reset Translators**.
-7. Reload the OpenReview forum or PDF page.
+7. Reload the supported paper homepage or PDF page.
 
-Hover over the Zotero Connector button. It should say:
+Hover over the Zotero Connector button. Depending on the site, it should say:
 
 ```text
 Save to Zotero (OpenReview)
 ```
 
-For a quick check, try the same paper in both forms:
+or:
 
-- Forum page: `https://openreview.net/forum?id=P6r9OxZ1vm`
-- Direct PDF: `https://openreview.net/pdf?id=P6r9OxZ1vm`
+```text
+Save to Zotero (CVF Open Access)
+```
 
-### Installation for development
+Quick checks:
 
-1. Open Zotero.
-2. Choose **Tools → Developer → Translator Editor**.
-3. Select the directory containing `OpenReview.js` as the translator development directory.
-4. Open **OpenReview** and click **Save to Zotero**.
-5. In Zotero Connector, choose **Advanced → Reset Translators**.
-6. Reload the OpenReview forum or PDF page.
-
-See Zotero's [translator documentation](https://www.zotero.org/support/dev/translators) and [Translator Editor documentation](https://www.zotero.org/support/dev/translators/scaffold) for details.
+- OpenReview homepage: `https://openreview.net/forum?id=P6r9OxZ1vm`
+- OpenReview PDF: `https://openreview.net/pdf?id=P6r9OxZ1vm`
+- CVF homepage: `https://openaccess.thecvf.com/content/CVPR2026F/html/Kisel_Multimodal_Large_Language_Models_as_Image_Classifiers_CVPRF_2026_paper.html`
+- CVF PDF: `https://openaccess.thecvf.com/content/CVPR2026F/papers/Kisel_Multimodal_Large_Language_Models_as_Image_Classifiers_CVPRF_2026_paper.pdf`
 
 ## How it works
 
-The translator processes a page in the following order:
+Both translators follow the same high-level workflow:
 
-1. Determine whether the current page is a supported OpenReview forum or PDF page.
-2. For a direct PDF page, retrieve the corresponding `forum?id=...` document using the same paper ID.
-3. Read the encoded BibTeX record from the forum document.
-4. Pass the BibTeX record to Zotero's built-in BibTeX importer.
-5. Normalize the OpenReview URL and add the PDF attachment.
-6. If BibTeX is unavailable, create the item from OpenReview's `citation_*` metadata.
+1. Determine whether the current URL is a supported paper homepage or direct PDF.
+2. For a PDF, derive and request the corresponding metadata-bearing HTML page.
+3. Read the site's embedded BibTeX record.
+4. Pass BibTeX to Zotero's built-in BibTeX importer.
+5. Fill fields missing from BibTeX using page metadata.
+6. Normalize the item URL and add the official PDF attachment.
+7. If BibTeX is unavailable, create the item from embedded metadata.
 
-The translator only reads metadata from OpenReview. When invoked on a PDF page, it requests the matching OpenReview forum page in the current browser session. It does not send Zotero library contents, account information, or browsing history to third-party services.
+The translators only read public metadata from their respective sites. When invoked on a PDF page, they request the matching metadata page in the current browser session. They do not send Zotero library contents, account information, or browsing history to third-party services.
 
 ## Troubleshooting
 
 ### Connector still shows `Embedded Metadata`
 
-- Make sure `OpenReview.js` is in the active Zotero data directory.
+- Make sure the relevant `.js` file is in the active Zotero data directory.
 - Restart Zotero.
 - Run **Advanced → Reset Translators** in Zotero Connector.
-- Wait for the OpenReview page to finish loading, then reload it once more.
+- Wait for the page to finish loading, then reload it once more.
 
 ### Connector saves only a PDF or webpage
 
-- Confirm that the Connector button says `Save to Zotero (OpenReview)`.
-- If OpenReview requests browser verification, open the matching `forum?id=...` page once, complete the verification, and retry from the PDF page.
-- Restart Zotero and run **Advanced → Reset Translators** in Zotero Connector after updating the translator.
+- Confirm that the Connector button shows `OpenReview` or `CVF Open Access` rather than a generic translator.
+- Restart Zotero and reset translators after updating the files.
+- For OpenReview browser verification, open the matching `forum?id=...` page once and retry from the PDF page.
 
 ## Known limitations
 
-- Only individual `openreview.net/forum?id=...` and `openreview.net/pdf?id=...` pages are currently supported. Venue listings and batch imports from search results are not supported.
-- Private or anonymous records are limited to metadata visible in the current browser session.
-- Changes to OpenReview's page structure or the way it exposes BibTeX may require translator updates.
+- Only individual paper homepages and direct paper PDFs are supported. Venue indexes, search results, and batch imports are not supported.
+- CVF supplemental PDFs are intentionally excluded and are not imported as standalone papers.
 
 ## Roadmap
 
-- Complete end-to-end testing with the current stable Zotero 8 release and Zotero Connector
-- Prepare the translator for submission to the official [`zotero/translators`](https://github.com/zotero/translators) repository
+- Prepare the translators for submission to the official [`zotero/translators`](https://github.com/zotero/translators) repository
 
 ## Contributing
 
 When reporting a problem, please include:
 
-- the full OpenReview forum URL
+- the full paper homepage or PDF URL
 - the translator name shown by Zotero Connector
 - the metadata saved by Zotero
-- the expected metadata from the OpenReview BibTeX record
+- the expected metadata from the site's BibTeX record
 - a Zotero Connector Debug ID when saving fails
 
 Do not include private reviews, author identities hidden during anonymous review, account credentials, or other non-public information in an issue.
 
 ## Disclaimer
 
-This is an independent community project. It is not affiliated with or endorsed by Zotero or OpenReview.
+This is an independent community project. It is not affiliated with or endorsed by Zotero, OpenReview, the Computer Vision Foundation, or the supported conferences.
 
 ## License
 
