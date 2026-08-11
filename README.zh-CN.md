@@ -1,118 +1,120 @@
-# Zotero OpenReview Translator
+# Zotero OpenReview 与 CVF Translators
 
 [English](README.md) | [简体中文](README.zh-CN.md)
 
-一个非官方的 [Zotero Web Translator](https://www.zotero.org/support/dev/translators)，用于从 `openreview` 站点读取论文元数据。
+一组非官方的 [Zotero Web Translators](https://www.zotero.org/support/dev/translators)，用于从 OpenReview 和 Computer Vision Foundation Open Access 站点读取论文元数据。
 
-Zotero Connector 访问 OpenReview 时，目前通常会使用通用的网页嵌入元数据或 PDF 识别。不同页面和论文状态下，导入结果可能出现文献类型错误，或者缺少期刊、会议、年份和 ISSN 等字段。这个 translator 会优先读取 OpenReview 提供的 BibTeX，再交给 Zotero 自带的 BibTeX importer 处理。随后，它会补充 OpenReview URL 和 PDF 附件。
+仓库中包含两个相互独立的 translator：
 
-## 最新更新：支持从 PDF 页面导入
+- `OpenReview.js`：支持 `openreview.net`
+- `CVF Open Access.js`：支持 `openaccess.thecvf.com`
 
-自 2026-08-06 起，在浏览器直接显示 `https://openreview.net/pdf?id=...` 格式的 OpenReview PDF 页面时，也可以通过本 translator 导入完整元数据。
+## 最新更新：支持 CVF Open Access
 
-- Connector 现在会把 `forum?id=...` 和 `pdf?id=...` 两种地址都识别为 OpenReview 条目。
-- 在 PDF 页面点击保存时，translator 会使用论文 ID 获取对应的 forum 文档，并导入 OpenReview 提供的 BibTeX。
-- 最终条目会保留正确的期刊论文、会议论文或预印本类型，同时包含规范化的 forum URL 和 PDF 附件。
-- 已加入 PDF 直达页面回归测试。如果 OpenReview 浏览器验证拦截元数据请求，请先打开对应 forum 页面完成验证，再回到 PDF 页面重试。
+自 2026-08-11 起，项目支持 CVF 单篇论文主页和 PDF 直达页。
 
 ## 功能
 
-- 识别 `https://openreview.net/forum?id=...` 论文主页和 `https://openreview.net/pdf?id=...` PDF 直达页面
-- 优先使用 OpenReview 自带的 BibTeX，调用 Zotero 官方 BibTeX importer，不自行维护另一套 BibTeX 解析器
+### OpenReview
+
+- 识别 `https://openreview.net/forum?id=...` 论文主页和 `https://openreview.net/pdf?id=...` PDF 直达页
+- 优先读取 OpenReview 的 BibTeX，并交给 Zotero 官方 BibTeX importer
 - 保留期刊论文、会议论文、作者姓名重音符号、ISSN、DOI 和 BibTeX note
-- 页面没有 BibTeX 时，改用 OpenReview 的 `citation_*` 元数据
+- 页面没有 BibTeX 时，回退到 OpenReview 的 `citation_*` 元数据
+
+### CVF Open Access
+
+- 识别 CVF 单篇论文 HTML 页面和论文 PDF 直达页
+- 从页面 `.bibref` 中读取 BibTeX，并导入为会议论文
+- 保留完整论文集名称、月份、页码范围及 LaTeX 编码的作者姓名
+- 从论文主页补充摘要，并添加官方 PDF 附件
+- 页面没有 BibTeX 时，回退到 Highwire `citation_*` 元数据
+- 将条目 URL 统一为 HTTPS 论文主页
 
 ## 安装
 
 ### 手动安装
 
-1. 下载 `OpenReview.js`。
+1. 下载 `OpenReview.js`、`CVF Open Access.js`，或同时下载两者。
 2. 在 Zotero 中打开**设置 → 高级 → 文件和文件夹 → 打开数据目录**。
-3. 将 `OpenReview.js` 复制到 Zotero 数据目录下的 `translators` 文件夹。
+3. 将需要的 `.js` 文件复制到 Zotero 数据目录下的 `translators` 文件夹。
 4. 重启 Zotero。
 5. 打开浏览器中的 Zotero Connector 设置。
 6. 选择 **Advanced → Reset Translators**。
-7. 重新加载 OpenReview forum 或 PDF 页面。
+7. 重新加载受支持的论文主页或 PDF 页面。
 
-把鼠标停在 Zotero Connector 按钮上，应显示：
+把鼠标停在 Zotero Connector 按钮上，根据当前站点应显示：
 
 ```text
 Save to Zotero (OpenReview)
 ```
 
-可以使用同一篇论文的两种地址快速检查：
+或：
 
-- 论文主页：`https://openreview.net/forum?id=P6r9OxZ1vm`
-- PDF 直达页：`https://openreview.net/pdf?id=P6r9OxZ1vm`
+```text
+Save to Zotero (CVF Open Access)
+```
 
-### 开发环境安装
+快速检查地址：
 
-1. 打开 Zotero。
-2. 选择**工具 → 开发者 → Translator Editor**。
-3. 将包含 `OpenReview.js` 的目录设为 translator 开发目录。
-4. 打开 **OpenReview**，点击 **Save to Zotero**。
-5. 在 Zotero Connector 中选择 **Advanced → Reset Translators**。
-6. 重新加载 OpenReview forum 或 PDF 页面。
-
-详细说明可参考 Zotero 的 [translator 文档](https://www.zotero.org/support/dev/translators)和 [Translator Editor 文档](https://www.zotero.org/support/dev/translators/scaffold)。
-
+- OpenReview 主页：`https://openreview.net/forum?id=P6r9OxZ1vm`
+- OpenReview PDF：`https://openreview.net/pdf?id=P6r9OxZ1vm`
+- CVF 主页：`https://openaccess.thecvf.com/content/CVPR2026F/html/Kisel_Multimodal_Large_Language_Models_as_Image_Classifiers_CVPRF_2026_paper.html`
+- CVF PDF：`https://openaccess.thecvf.com/content/CVPR2026F/papers/Kisel_Multimodal_Large_Language_Models_as_Image_Classifiers_CVPRF_2026_paper.pdf`
 
 ## 工作原理
 
-translator 按以下顺序处理页面：
+两个 translator 都遵循以下主要流程：
 
-1. 判断当前页面是否为支持的 OpenReview forum 或 PDF 页面。
-2. 如果当前是 PDF 直达页面，使用相同的论文 ID 获取对应的 `forum?id=...` 文档。
-3. 从 forum 文档读取编码保存的 BibTeX。
+1. 判断当前 URL 是否为受支持的论文主页或 PDF 直达页。
+2. 如果当前页面是 PDF，则推导并请求对应的元数据主页。
+3. 读取站点嵌入的 BibTeX。
 4. 将 BibTeX 交给 Zotero 自带的 BibTeX importer。
-5. 统一 OpenReview URL，并添加 PDF 附件。
-6. 如果页面没有 BibTeX，则根据 OpenReview 的 `citation_*` 元数据创建条目。
+5. 使用页面元数据补充 BibTeX 中缺失的字段。
+6. 规范化条目 URL，并添加官方 PDF 附件。
+7. 如果 BibTeX 不可用，则根据页面嵌入元数据创建条目。
 
-translator 只从 OpenReview 读取元数据。在 PDF 页面运行时，它会在当前浏览器会话中请求对应的 OpenReview forum 页面；不会把 Zotero 文库内容、账号信息或浏览历史发送给第三方服务。
-
+translator 只读取对应站点公开的论文元数据。在 PDF 页面运行时，它会在当前浏览器会话中请求匹配的元数据页面；不会把 Zotero 文库内容、账号信息或浏览历史发送给第三方服务。
 
 ## 排查问题
 
 ### Connector 仍显示 `Embedded Metadata`
 
-- 确认 `OpenReview.js` 位于当前 Zotero 数据目录中。
+- 确认对应的 `.js` 文件位于当前 Zotero 数据目录中。
 - 重启 Zotero。
 - 在 Zotero Connector 中执行 **Advanced → Reset Translators**。
-- 等 OpenReview 页面加载完成后再刷新一次。
+- 等页面加载完成后，再刷新一次。
 
 ### Connector 只保存 PDF 或网页
 
-- 确认 Connector 按钮显示 `Save to Zotero (OpenReview)`。
-- 如果 OpenReview 要求浏览器验证，请先打开对应的 `forum?id=...` 页面完成验证，再回到 PDF 页面重试。
-- 更新 translator 后，重启 Zotero，并在 Zotero Connector 中执行 **Advanced → Reset Translators**。
-
+- 确认 Connector 按钮显示 `OpenReview` 或 `CVF Open Access`，而不是通用 translator。
+- 更新文件后重启 Zotero，并重新执行 Reset Translators。
+- 如果 OpenReview 要求浏览器验证，请先打开对应的 `forum?id=...` 页面，再回到 PDF 页面重试。
 
 ## 已知限制
 
-- 目前只支持单篇论文的 `openreview.net/forum?id=...` 和 `openreview.net/pdf?id=...` 页面，不支持 venue 列表和搜索结果批量导入。
-- 私有或匿名记录只能保存当前浏览器会话可见的元数据。
-- 如果 OpenReview 调整页面结构或 BibTeX 的提供方式，translator 可能需要同步更新。
+- 只支持单篇论文主页和论文 PDF，不支持会议索引、搜索结果和批量导入。
+- CVF supplemental PDF 会被主动排除，不会作为独立论文导入。
 
 ## 后续计划
 
-- 使用当前正式版 Zotero8 和 Zotero Connector 完成端到端测试
-- 准备向官方 [`zotero/translators`](https://github.com/zotero/translators) 仓库提交 translator
+- 准备向官方 [`zotero/translators`](https://github.com/zotero/translators) 仓库提交 translators
 
 ## 参与贡献
 
 报告问题时，请提供：
 
-- 完整的 OpenReview forum URL
+- 完整的论文主页或 PDF URL
 - Zotero Connector 显示的 translator 名称
 - Zotero 实际保存的元数据
-- OpenReview BibTeX 中对应的正确元数据
+- 站点 BibTeX 中对应的预期元数据
 - 保存失败时的 Zotero Connector Debug ID
 
 请勿在 issue 中提交未公开的评审内容、匿名评审阶段隐藏的作者身份、账号凭据或其他非公开信息。
 
 ## 声明
 
-这是一个独立的社区项目，与 Zotero 和 OpenReview 没有隶属关系，也未获得两者的官方背书。
+这是一个独立社区项目，与 Zotero、OpenReview、Computer Vision Foundation 及所支持的会议没有隶属关系，也未获得其官方背书。
 
 ## 许可证
 
